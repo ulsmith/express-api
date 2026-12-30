@@ -368,6 +368,26 @@ describe('Application', () => {
 
 			expect(result).toBeDefined();
 			expect(result.status || result.statusCode).toBe(404);
+			expect(result.headers['Access-Control-Allow-Origin']).toBe('http://localhost');
+			expect(result.headers['Access-Control-Allow-Credentials']).toBe('true');
+		});
+
+		it('should not reflect a disallowed origin on 404', async () => {
+			process.env.EAPI_CORS_LIST = 'https://app.example';
+			const app = new Application({
+				method: 'GET',
+				url: '/nonexistent',
+				headers: { Origin: 'https://evil.example' },
+				body: {},
+				query: {},
+				clientIp: '127.0.0.1'
+			}, 'express');
+
+			const result = await app.run();
+
+			expect(result.status || result.statusCode).toBe(404);
+			expect(result.headers['Access-Control-Allow-Origin']).toBeUndefined();
+			expect(result.headers['Access-Control-Allow-Credentials']).toBeUndefined();
 		});
 
 		it('should return 200 for browser CORS OPTIONS on unmatched routes', async () => {
@@ -385,6 +405,25 @@ describe('Application', () => {
 			expect(result).toBeDefined();
 			expect(result.status || result.statusCode).toBe(200);
 			expect(result.body).toBe('{}');
+			expect(result.headers['Access-Control-Allow-Origin']).toBe('http://localhost');
+		});
+
+		it('should not reflect a disallowed origin on browser CORS OPTIONS', async () => {
+			process.env.EAPI_CORS_LIST = 'https://app.example';
+			const app = new Application({
+				method: 'OPTIONS',
+				url: '/nonexistent',
+				headers: { Origin: 'https://evil.example', 'sec-fetch-mode': 'cors' },
+				body: {},
+				query: {},
+				clientIp: '127.0.0.1'
+			}, 'express');
+
+			const result = await app.run();
+
+			expect(result.status || result.statusCode).toBe(200);
+			expect(result.headers['Access-Control-Allow-Origin']).toBeUndefined();
+			expect(result.headers['Access-Control-Allow-Credentials']).toBeUndefined();
 		});
 
 		it('should still return 404 for OPTIONS without browser CORS mode', async () => {
@@ -468,6 +507,28 @@ describe('Application', () => {
 			expect(mockStart).toHaveBeenCalled();
 			expect(mockEnd).toHaveBeenCalled();
 			expect(result.status || result.statusCode).toBe(503);
+			expect(result.headers['Access-Control-Allow-Origin']).toBe('http://localhost');
+		});
+
+		it('should not reflect a disallowed origin on 503', async () => {
+			process.env.EAPI_CORS_LIST = 'https://app.example';
+			const app = new Application({
+				method: 'GET',
+				url: '/nonexistent',
+				headers: { Origin: 'https://evil.example' },
+				body: {},
+				query: {},
+				clientIp: '127.0.0.1'
+			}, 'express');
+
+			const mockStart = jest.fn<() => Promise<any[]>>().mockRejectedValue(new Error('DB unavailable'));
+			app.middlewareInit({ start: mockStart } as any);
+
+			const result = await app.run();
+
+			expect(result.status || result.statusCode).toBe(503);
+			expect(result.headers['Access-Control-Allow-Origin']).toBeUndefined();
+			expect(result.headers['Access-Control-Allow-Credentials']).toBeUndefined();
 		});
 
 		it('should run end middleware after 404', async () => {

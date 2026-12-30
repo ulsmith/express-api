@@ -1,5 +1,13 @@
 # RELEASE
 
+## 2.0.0
+
+This change is breaking!
+
+CORS now reflects `Access-Control-Allow-Origin` only when the request Origin is listed in `EAPI_CORS_LIST`. Previously any Origin was echoed with credentials, so a cookie-authenticated API could be read from another origin.
+
+Set `EAPI_CORS_LIST` to the real front-end origins, comma separated, including scheme and port. If it is not set, the allow list remains the localhost defaults (`http://localhost`, `http://localhost:5173`, `http://localhost:4173`). Apps that relied on reflecting every Origin need to add their front-end origins before upgrading.
+
 ## 1.2.0
 
 Added Correlation middleware for distributed request context.

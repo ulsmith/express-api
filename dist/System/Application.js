@@ -1,5 +1,6 @@
 import Request from './Request.js';
 import Response from './Response.js';
+import Cors from '../Middleware/Cors.js';
 /**
  * @module express-api/System/Application
  * @class Application
@@ -99,6 +100,10 @@ export default class Application {
             if (middlewares[i].end)
                 this._middleware.end.push(middlewares[i]);
     }
+    _corsOrigin(headers) {
+        const origin = headers && (headers.Origin || headers.origin);
+        return Array.isArray(origin) ? origin[0] : origin;
+    }
     async run() {
         let promises = [];
         let request = new Request(this.globals, this._type, this.request);
@@ -113,11 +118,7 @@ export default class Application {
                 status: 503,
                 headers: {
                     'Content-Type': 'application/json',
-                    'Access-Control-Allow-Origin': this.request && this.request.headers && this.request.headers.Origin ? this.request.headers.Origin : '*',
-                    'Access-Control-Allow-Credentials': 'true',
-                    'Access-Control-Allow-Headers': 'Accept, Cache-Control, Content-Type, Content-Length, Authorization, Pragma, Expires',
-                    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS, PATCH',
-                    'Access-Control-Expose-Headers': 'Cache-Control, Content-Type, Authorization, Pragma, Expires'
+                    ...Cors.corsHeaders(this._corsOrigin(this.request && this.request.headers), this.globals.$environment.EAPI_CORS_LIST)
                 },
                 body: { message: 'Service unavailable', detail: error.message || 'Middleware start failed' }
             })).get()).then((res) => this._middleware.end.reduce((p, mw) => p.then((r) => mw.end(r)), Promise.resolve()).then(() => res));
@@ -136,11 +137,7 @@ export default class Application {
                     status: isCorsOptions ? 200 : 404,
                     headers: {
                         'Content-Type': 'application/json',
-                        'Access-Control-Allow-Origin': request && request.headers && request.headers.Origin ? request.headers.Origin : '*',
-                        'Access-Control-Allow-Credentials': 'true',
-                        'Access-Control-Allow-Headers': 'Accept, Cache-Control, Content-Type, Content-Length, Authorization, Pragma, Expires',
-                        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS, PATCH',
-                        'Access-Control-Expose-Headers': 'Cache-Control, Content-Type, Authorization, Pragma, Expires'
+                        ...Cors.corsHeaders(this._corsOrigin(request && request.headers), this.globals.$environment.EAPI_CORS_LIST)
                     },
                     body: isCorsOptions ? {} : `404 Not Found [${request.path}]`
                 })).get()).then((res) => this._middleware.end.reduce((p, mw) => p.then((r) => mw.end(r)), Promise.resolve()).then(() => res)); // make sure we end any started middleware on failure
@@ -203,11 +200,7 @@ export default class Application {
                         status: 409,
                         headers: {
                             'Content-Type': 'application/json',
-                            'Access-Control-Allow-Origin': req && req.headers && req.headers.Origin ? req.headers.Origin : '*',
-                            'Access-Control-Allow-Credentials': 'true',
-                            'Access-Control-Allow-Headers': 'Accept, Cache-Control, Content-Type, Content-Length, Authorization, Pragma, Expires',
-                            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS, PATCH',
-                            'Access-Control-Expose-Headers': 'Cache-Control, Content-Type, Authorization, Pragma, Expires'
+                            ...Cors.corsHeaders(this._corsOrigin(req && req.headers), this.globals.$environment.EAPI_CORS_LIST)
                         },
                         body: `409 Resource missing for [${req.path}], cannot resolve controller automatically due to incorrect PWD on host, or incorrect controllerDir set`
                     })).get());
@@ -216,11 +209,7 @@ export default class Application {
                     status: 500,
                     headers: {
                         'Content-Type': 'application/json',
-                        'Access-Control-Allow-Origin': req && req.headers && req.headers.Origin ? req.headers.Origin : '*',
-                        'Access-Control-Allow-Credentials': 'true',
-                        'Access-Control-Allow-Headers': 'Accept, Cache-Control, Content-Type, Content-Length, Authorization, Pragma, Expires',
-                        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS, PATCH',
-                        'Access-Control-Expose-Headers': 'Cache-Control, Content-Type, Authorization, Pragma, Expires'
+                        ...Cors.corsHeaders(this._corsOrigin(req && req.headers), this.globals.$environment.EAPI_CORS_LIST)
                     },
                     body: `500 Server Error [${req.path}]`
                 })).get());
@@ -232,11 +221,7 @@ export default class Application {
                     status: 405,
                     headers: {
                         'Content-Type': 'application/json',
-                        'Access-Control-Allow-Origin': req && req.headers && req.headers.Origin ? req.headers.Origin : '*',
-                        'Access-Control-Allow-Credentials': 'true',
-                        'Access-Control-Allow-Headers': 'Accept, Cache-Control, Content-Type, Content-Length, Authorization, Pragma, Expires',
-                        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS, PATCH',
-                        'Access-Control-Expose-Headers': 'Cache-Control, Content-Type, Authorization, Pragma, Expires'
+                        ...Cors.corsHeaders(this._corsOrigin(req && req.headers), this.globals.$environment.EAPI_CORS_LIST)
                     },
                     body: `405 Method not allowed [${req.method}] for [${req.path}]`
                 })).get());

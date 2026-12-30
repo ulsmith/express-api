@@ -30,6 +30,7 @@ export default class Application<T extends GlobalsType & {
     middlewareIn<TMIN extends MiddlewareType | MiddlewareType[]>(mw: TMIN): void;
     middlewareOut<TMO extends MiddlewareType | MiddlewareType[]>(mw: TMO): void;
     middlewareEnd<TME extends MiddlewareType | MiddlewareType[]>(mw: TME): void;
+    private _corsOrigin;
     run(): Promise<any>;
     private _process;
 }

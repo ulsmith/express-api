@@ -2,7 +2,7 @@ import Cors from '../../Middleware/Cors';
 import { GlobalsType } from '../../Types/System';
 
 const mockGlobals: GlobalsType = {
-	$environment: { NODE_ENV: 'test' },
+	$environment: { NODE_ENV: 'test', EAPI_CORS_LIST: 'https://example.com, https://app.example' },
 	$client: { origin: 'https://example.com' },
 	$services: {},
 	$socket: {} as any,
@@ -22,11 +22,35 @@ describe('Cors', () => {
 		};
 	});
 
+	describe('corsHeaders', () => {
+		it('should return CORS headers for an allowed origin', () => {
+			const headers = Cors.corsHeaders('https://example.com', 'https://example.com, https://app.example');
+			expect(headers['Access-Control-Allow-Origin']).toBe('https://example.com');
+			expect(headers['Access-Control-Allow-Credentials']).toBe('true');
+			expect(headers['Vary']).toBe('Origin');
+		});
+
+		it('should trim allow list entries', () => {
+			const headers = Cors.corsHeaders('https://app.example', 'https://example.com, https://app.example');
+			expect(headers['Access-Control-Allow-Origin']).toBe('https://app.example');
+		});
+
+		it('should return no headers for a disallowed origin', () => {
+			expect(Cors.corsHeaders('https://evil.example', 'https://example.com')).toEqual({});
+		});
+
+		it('should return no headers when origin or list is missing', () => {
+			expect(Cors.corsHeaders(undefined, 'https://example.com')).toEqual({});
+			expect(Cors.corsHeaders('https://example.com', undefined)).toEqual({});
+		});
+	});
+
 	describe('out', () => {
 		it('should add CORS headers to response', () => {
 			const result = cors.out(mockResponse);
 			expect(result.headers['Access-Control-Allow-Origin']).toBe('https://example.com');
 			expect(result.headers['Access-Control-Allow-Credentials']).toBe('true');
+			expect(result.headers['Vary']).toBe('Origin');
 		});
 
 		it('should set Access-Control-Allow-Headers', () => {
@@ -55,6 +79,19 @@ describe('Cors', () => {
 			expect(result.body).toEqual({ data: 'test' });
 			expect(result.status).toBe(200);
 		});
+
+		it('should not reflect a disallowed origin', () => {
+			const blocked = new Cors({
+				...mockGlobals,
+				$client: { origin: 'https://evil.example' },
+			});
+			mockResponse.headers['Access-Control-Allow-Origin'] = 'https://evil.example';
+			mockResponse.headers['Access-Control-Allow-Credentials'] = 'true';
+
+			const result = blocked.out(mockResponse);
+
+			expect(result.headers['Access-Control-Allow-Origin']).toBeUndefined();
+			expect(result.headers['Access-Control-Allow-Credentials']).toBeUndefined();
+		});
 	});
 });
-
